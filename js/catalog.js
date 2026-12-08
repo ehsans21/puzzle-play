@@ -3,10 +3,16 @@
 // VERSION in sw.js so installed devices download it.
 export const BUILTIN = [
   { id: 'desert-stars', name: 'Desert Stars', src: 'images/desert-stars.jpg', thumb: 'images/desert-stars-thumb.jpg' },
+  { id: 'desert-shadows', name: 'Desert Shadows', src: 'images/desert-shadows.jpg', thumb: 'images/desert-shadows-thumb.jpg' },
+  { id: 'fog-valley', name: 'Valley in the Fog', src: 'images/fog-valley.jpg', thumb: 'images/fog-valley-thumb.jpg' },
+  { id: 'umbrella-street', name: 'Umbrella Street', src: 'images/umbrella-street.jpg', thumb: 'images/umbrella-street-thumb.jpg' },
+  { id: 'cobblestone-lights', name: 'Cobblestone Lights', src: 'images/cobblestone-lights.jpg', thumb: 'images/cobblestone-lights-thumb.jpg' },
+  { id: 'flooded-bench', name: 'Flooded Bench', src: 'images/flooded-bench.jpg', thumb: 'images/flooded-bench-thumb.jpg' },
+  { id: 'sunny-road', name: 'Sunny Road', src: 'images/sunny-road.jpg', thumb: 'images/sunny-road-thumb.jpg' },
   { id: 'my-dog', name: 'My Dog', src: 'images/my-dog.jpg', thumb: 'images/my-dog-thumb.jpg' },
   { id: 'sofia-cathedral', name: 'Golden Domes', src: 'images/sofia-cathedral.jpg', thumb: 'images/sofia-cathedral-thumb.jpg' },
   { id: 'forest-road', name: 'Forest Road', src: 'images/forest-road.jpg', thumb: 'images/forest-road-thumb.jpg' },
-  { id: 'lake-church', name: 'Church by the Lake', src: 'images/lake-church.jpg', thumb: 'images/lake-church-thumb.jpg' },
+  { id: 'lake-church', name: 'Old Towers by the Lake', src: 'images/lake-church.jpg', thumb: 'images/lake-church-thumb.jpg' },
   { id: 'horses-water', name: 'Horses at the Water', src: 'images/horses-water.jpg', thumb: 'images/horses-water-thumb.jpg' },
   { id: 'golden-stream', name: 'Golden Stream', src: 'images/golden-stream.jpg', thumb: 'images/golden-stream-thumb.jpg' },
   { id: 'green-gorge', name: 'Green Gorge', src: 'images/green-gorge.jpg', thumb: 'images/green-gorge-thumb.jpg' },
