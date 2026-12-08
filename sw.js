@@ -1,10 +1,10 @@
 // Offline support. Bump VERSION whenever files or pictures change.
-const VERSION = 'puzzle-play-v11';
+const VERSION = 'puzzle-play-v12';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/puzzle.js', 'js/store.js', 'js/catalog.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
-  'images/autumn-cottage.jpg', 'images/autumn-cottage-thumb.jpg',
+  'privacy.html', 'images/my-dog.jpg', 'images/my-dog-thumb.jpg',
 ];
 
 self.addEventListener('install', e => {
