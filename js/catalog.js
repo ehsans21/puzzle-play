@@ -2,6 +2,7 @@
 // thumbnail (about 640px wide) into /images, then add a line below and bump
 // VERSION in sw.js so installed devices download it.
 export const BUILTIN = [
+  { id: 'desert-stars', name: 'Desert Stars', src: 'images/desert-stars.jpg', thumb: 'images/desert-stars-thumb.jpg' },
   { id: 'my-dog', name: 'My Dog', src: 'images/my-dog.jpg', thumb: 'images/my-dog-thumb.jpg' },
   { id: 'sofia-cathedral', name: 'Golden Domes', src: 'images/sofia-cathedral.jpg', thumb: 'images/sofia-cathedral-thumb.jpg' },
   { id: 'forest-road', name: 'Forest Road', src: 'images/forest-road.jpg', thumb: 'images/forest-road-thumb.jpg' },
