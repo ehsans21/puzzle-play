@@ -1,10 +1,9 @@
 // Offline support. Bump VERSION whenever files or pictures change.
-const VERSION = 'puzzle-play-v5';
+const VERSION = 'puzzle-play-v6';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/puzzle.js', 'js/store.js', 'js/catalog.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
-  'images/jungle-adventure.jpg', 'images/jungle-adventure-thumb.jpg',
   'images/autumn-cottage.jpg', 'images/autumn-cottage-thumb.jpg',
 ];
 

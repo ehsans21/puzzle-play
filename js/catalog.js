@@ -20,5 +20,4 @@ export const BUILTIN = [
   { id: 'old-stone-house', name: 'Old Stone House', src: 'images/old-stone-house.jpg', thumb: 'images/old-stone-house-thumb.jpg' },
   { id: 'stone-arch', name: 'Stone Arch', src: 'images/stone-arch.jpg', thumb: 'images/stone-arch-thumb.jpg' },
   { id: 'autumn-cottage', name: 'Autumn Cottage', src: 'images/autumn-cottage.jpg', thumb: 'images/autumn-cottage-thumb.jpg' },
-  { id: 'jungle-adventure', name: 'Jungle Adventure', src: 'images/jungle-adventure.jpg', thumb: 'images/jungle-adventure-thumb.jpg' },
 ];
