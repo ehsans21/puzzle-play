@@ -44,6 +44,7 @@ export class Puzzle {
     this.bs = 1; this.bo = { x: 0, y: 0 };
     this.ghost = false;
     this.tweens = [];
+    this.flashes = [];
     this.ptrs = new Map();
     this.hitCtx = document.createElement('canvas').getContext('2d');
     this.done = false;
@@ -170,7 +171,7 @@ export class Puzzle {
 
   _spriteRes() {
     const zq = this.zoom > 2.2 ? 3 : this.zoom > 1.2 ? 2 : 1;
-    const maxDim = Math.sqrt(40e6 / this.N);
+    const maxDim = Math.sqrt(24e6 / this.N);
     return Math.min(this.bs * this.dpr * zq, maxDim / (this.pw + 2 * this.m));
   }
 
@@ -221,7 +222,7 @@ export class Puzzle {
     const order = this.pieces.slice().sort(() => R() - 0.5);
     for (const p of order) {
       let best = null, bestD = -Infinity;
-      for (let k = 0; k < 14; k++) {
+      for (let k = 0; k < 40; k++) {
         const x = xl + R() * Math.max(0, xr - xl), y = yt + R() * Math.max(0, yb - yt);
         let d = this._boardRectHit(x, y) ? -1e9 : 1e9;
         if (d > 0) for (const q of placed) { const dd = (q.x - x) ** 2 + (q.y - y) ** 2; if (dd < d) d = dd; }
@@ -284,6 +285,7 @@ export class Puzzle {
   }
 
   _drop(gid) {
+    const moved = this.groups.get(gid).ids.slice();
     const tol = Math.max(0.24 * this.S, 16 / (this.bs * this.zoom));
     let event = null;
     let changed = true, guard = 0;
@@ -320,7 +322,10 @@ export class Puzzle {
       } else this._clampGroup(g);
     }
     this._sortZ();
-    if (event) this.hooks.onSnap && this.hooks.onSnap(event);
+    if (event) {
+      this.flashes.push({ ids: moved, t0: performance.now() + 110, lock: event === 'lock' });
+      this.hooks.onSnap && this.hooks.onSnap(event);
+    }
     this._checkDone();
     this.hooks.onChange && this.hooks.onChange();
   }
@@ -368,9 +373,9 @@ export class Puzzle {
     }
     if (!spots.length) return;
     loose.forEach((p, i) => {
-      const s = spots[i % spots.length];
+      const s = spots[i % spots.length], o = Math.floor(i / spots.length) * m * 0.35;
       const g = this.groups.get(p.gid);
-      this._moveGroup(g, s.x - p.x, s.y - p.y, 320);
+      this._moveGroup(g, s.x + o - p.x, s.y + o - p.y, 320);
     });
     this.dirty = true;
     this.hooks.onChange && this.hooks.onChange();
@@ -533,7 +538,7 @@ export class Puzzle {
   /* ---------- draw ---------- */
   _frame() {
     const now = performance.now();
-    if (!this.dirty && !this.tweens.length) return;
+    if (!this.dirty && !this.tweens.length && !this.flashes.length) return;
     this.dirty = false;
     const ofs = new Map();
     this.tweens = this.tweens.filter(t => {
@@ -551,16 +556,19 @@ export class Puzzle {
     const ctx = this.ctx, d = this.dpr;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    const k = this.bs * this.zoom * d;
-    ctx.setTransform(k, 0, 0, k, (this.pan.x + this.zoom * this.bo.x) * d, (this.pan.y + this.zoom * this.bo.y) * d);
+    const k = this.bs * this.zoom * d, k0 = k;
+    const X0 = (this.pan.x + this.zoom * this.bo.x) * d, Y0 = (this.pan.y + this.zoom * this.bo.y) * d;
+    ctx.setTransform(k, 0, 0, k, X0, Y0);
 
     // board
     const px = 1 / (this.bs * this.zoom);
-    ctx.fillStyle = 'rgba(0,0,0,.28)';
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(-4 * px, -4 * px, this.bw + 8 * px, this.bh + 8 * px, 10 * px); else ctx.rect(0, 0, this.bw, this.bh);
-    ctx.fill();
-    ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.stroke();
+    const bg = ctx.createRadialGradient(this.bw / 2, this.bh / 2, 0, this.bw / 2, this.bh / 2, Math.hypot(this.bw, this.bh) / 2);
+    bg.addColorStop(0, 'rgba(0,0,0,.22)'); bg.addColorStop(1, 'rgba(0,0,0,.42)');
+    ctx.fillStyle = bg;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 18 * d; ctx.fill(); ctx.restore();
+    ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.stroke();
     if (this.ghost) { ctx.globalAlpha = 0.25; ctx.drawImage(this.img, 0, 0, this.bw, this.bh); ctx.globalAlpha = 1; }
 
     const { m, pw, ph } = this;
@@ -576,6 +584,26 @@ export class Puzzle {
         ctx.restore();
       } else ctx.drawImage(p.sprite, x - m, y - m, pw + 2 * m, ph + 2 * m);
     }
+
+    // snap glow
+    this.flashes = this.flashes.filter(f => {
+      const k = (now - f.t0) / 420;
+      if (k >= 1) return false;
+      if (k < 0) return true;
+      ctx.save();
+      ctx.globalAlpha = 0.85 * (1 - k);
+      ctx.strokeStyle = f.lock ? '#ffe9a8' : '#ffffff';
+      ctx.lineWidth = (2 + 3 * (1 - k)) * px;
+      ctx.lineJoin = 'round';
+      for (const id of f.ids) {
+        const p = this.pieces[id], o = ofs.get(id);
+        ctx.setTransform(k0, 0, 0, k0, X0 + (p.x + (o ? o.x : 0)) * k0, Y0 + (p.y + (o ? o.y : 0)) * k0);
+        ctx.stroke(p.path);
+      }
+      ctx.restore();
+      return true;
+    });
+    if (this.flashes.length) this.dirty = true;
   }
 
   destroy() {

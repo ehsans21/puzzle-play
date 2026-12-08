@@ -179,7 +179,9 @@ async function openSetup(im) {
   $('#setupImg').src = im.thumb;
   $('#setupName').textContent = im.name;
   const img = await loadImg(im.thumb).catch(() => null);
+  if (chosen !== im) return;   // user picked another picture meanwhile
   const aspect = img && img.naturalHeight > img.naturalWidth ? 3 / 4 : 4 / 3;
+  $('#setupImg').classList.toggle('tall', aspect < 1);
   const lv = $('#levels');
   lv.innerHTML = '';
   for (const L of LEVELS) {
@@ -242,10 +244,12 @@ async function startGame(im, n, save, push = true) {
   const stage = $('#stage');
   stage.insertAdjacentHTML('beforeend', '<div class="loading" id="loading">Cutting pieces…</div>');
   if (push) { pushed = false; try { history.pushState({ game: true }, ''); pushed = true; } catch {} }
+  const token = startGame.token = (startGame.token || 0) + 1;
   let img;
   try { img = await loadImg(im.src); if (img.decode) await img.decode().catch(() => {}); }
   catch { $('#loading')?.remove(); toast('Could not load picture'); exitGame(); return; }
   $('#loading')?.remove();
+  if (token !== startGame.token || !$('#game').classList.contains('active')) return;
 
   // Every picture becomes 4:3 (landscape) or 3:4 (portrait) so the board keeps one size per orientation.
   const pic = fitShape(img);
@@ -263,6 +267,7 @@ async function startGame(im, n, save, push = true) {
     onComplete: win,
   });
   game.puzzle.setGhost(settings.ghost);
+  lastPct = -1;
   setProgress(game.puzzle.progress());
   runClock();
   clearInterval(tick);
@@ -284,8 +289,12 @@ function fitShape(img) {
   return c;
 }
 
+let lastPct = -1;
 function setProgress(p) {
-  $('#pct').textContent = Math.round(p * 100) + '%';
+  const v = Math.round(p * 100), el = $('#pct');
+  if (lastPct >= 0 && v > lastPct) { el.classList.add('bump'); setTimeout(() => el.classList.remove('bump'), 200); }
+  lastPct = v;
+  el.textContent = v + '%';
   $('#progressBar').style.width = (p * 100) + '%';
 }
 
@@ -314,13 +323,19 @@ function win() {
   $('#winBest').textContent = record ? (prev ? '★ New best time!' : '★ First solve!') : `Best: ${fmt(prev)}`;
   sfx.win(); buzz([30, 60, 30]);
   confetti();
-  setTimeout(() => openModal('#win'), 700);
+  const g = game;
+  setTimeout(() => { if (game === g) openModal('#win'); }, 700);
 }
 
 $('#againBtn').onclick = () => { closeModal('#win'); const { im, n } = game; startGame(im, n, null, false); };
 $('#homeBtn').onclick = goBack;
 $('#backBtn').onclick = goBack;
-window.addEventListener('popstate', () => { if (game) exitGame(); });
+window.addEventListener('popstate', () => {
+  if (!game) return;
+  const open = ['#preview'].find(id => !$(id).hidden);
+  if (open) { closeModal(open); try { history.pushState({ game: true }, ''); } catch {} return; }
+  exitGame();
+});
 
 /* tools */
 function syncTools() {
