@@ -179,7 +179,7 @@ async function openSetup(im) {
   $('#setupImg').src = im.thumb;
   $('#setupName').textContent = im.name;
   const img = await loadImg(im.thumb).catch(() => null);
-  const aspect = img ? img.naturalWidth / img.naturalHeight : 16 / 9;
+  const aspect = img && img.naturalHeight > img.naturalWidth ? 3 / 4 : 4 / 3;
   const lv = $('#levels');
   lv.innerHTML = '';
   for (const L of LEVELS) {
@@ -247,12 +247,14 @@ async function startGame(im, n, save, push = true) {
   catch { $('#loading')?.remove(); toast('Could not load picture'); exitGame(); return; }
   $('#loading')?.remove();
 
+  // Every picture becomes 4:3 (landscape) or 3:4 (portrait) so the board keeps one size per orientation.
+  const pic = fitShape(img);
   const grid = save?.state ? { cols: save.state.cols, rows: save.state.rows, seed: save.state.seed }
-    : { ...gridFor(n, img.naturalWidth / img.naturalHeight), seed: (Math.random() * 2 ** 31) | 0 };
+    : { ...gridFor(n, pic.width / pic.height), seed: (Math.random() * 2 ** 31) | 0 };
 
   if (game) game.puzzle.destroy();
-  game = { im, n, elapsed: save?.elapsed || 0, startedAt: 0, moves: save?.moves || 0, puzzle: null };
-  game.puzzle = new Puzzle($('#board'), img, grid, save?.state, {
+  game = { im, pic, n, elapsed: save?.elapsed || 0, startedAt: 0, moves: save?.moves || 0, puzzle: null };
+  game.puzzle = new Puzzle($('#board'), pic, grid, save?.state, {
     onGrab: () => { runClock(); sfx.pick(); },
     onMove: () => { game.moves++; },
     onSnap: t => { t === 'lock' ? sfx.lock() : sfx.join(); buzz(t === 'lock' ? 18 : 10); },
@@ -270,6 +272,16 @@ async function startGame(im, n, save, push = true) {
   requestWake();
   if (!save) toast('Drag pieces onto the board · pinch to zoom');
   else persist();
+}
+
+function fitShape(img) {
+  const w = img.naturalWidth, h = img.naturalHeight, target = w >= h ? 4 / 3 : 3 / 4;
+  let cw = w, ch = h;
+  if (w / h > target) cw = Math.round(h * target); else ch = Math.round(w / target);
+  const c = document.createElement('canvas');
+  c.width = cw; c.height = ch;
+  c.getContext('2d').drawImage(img, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, cw, ch);
+  return c;
 }
 
 function setProgress(p) {
@@ -319,7 +331,7 @@ function syncTools() {
 $('#ghostBtn').onclick = () => { settings.ghost = !settings.ghost; saveSettings(); game?.puzzle.setGhost(settings.ghost); syncTools(); };
 $('#soundBtn').onclick = () => { settings.sound = !settings.sound; saveSettings(); syncTools(); if (settings.sound) sfx.join(); };
 $('#tidyBtn').onclick = () => { game?.puzzle.tidy(); };
-$('#previewBtn').onclick = () => { if (!game) return; $('#previewImg').src = game.im.src; openModal('#preview'); };
+$('#previewBtn').onclick = () => { if (!game) return; $('#previewImg').src = game.preview || (game.preview = game.pic.toDataURL('image/jpeg', 0.88)); openModal('#preview'); };
 const canFull = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
 if (!canFull || matchMedia('(display-mode: standalone)').matches) $('#fullBtn').hidden = true;
 $('#fullBtn').onclick = () => {
