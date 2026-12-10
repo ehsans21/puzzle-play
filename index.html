@@ -31,6 +31,7 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-trophy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></g></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><g fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></g></symbol>
   </svg>
 
   <!-- HOME -->
@@ -69,6 +70,7 @@
         <span id="pct" class="stat muted">0%</span>
       </div>
       <div class="tools">
+        <button class="icon-btn" id="pauseBtn" aria-label="Pause" title="Pause"><svg><use href="#i-pause"/></svg></button>
         <button class="icon-btn" id="previewBtn" aria-label="Show picture" title="Show picture"><svg><use href="#i-image"/></svg></button>
         <button class="icon-btn" id="ghostBtn" aria-label="Faint picture on board" title="Faint picture on board"><svg><use href="#i-ghost"/></svg></button>
         <button class="icon-btn" id="tidyBtn" aria-label="Tidy loose pieces" title="Tidy loose pieces (edges first)"><svg><use href="#i-tidy"/></svg></button>
@@ -77,7 +79,13 @@
       </div>
     </header>
     <div class="progress"><i id="progressBar"></i></div>
-    <div id="stage" class="stage"><canvas id="board"></canvas></div>
+    <div id="stage" class="stage"><canvas id="board"></canvas>
+      <div id="paused" class="paused" hidden>
+        <b>Paused</b>
+        <span id="pausedTime"></span>
+        <button id="resumePlay" class="btn primary">Resume</button>
+      </div>
+    </div>
   </section>
 
   <!-- SETUP SHEET -->

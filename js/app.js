@@ -326,7 +326,7 @@ const goBack = () => { if (pushed) history.back(); else exitGame(); };
 
 function elapsed() { return game ? game.elapsed + (game.startedAt ? performance.now() - game.startedAt : 0) : 0; }
 function pauseClock() { if (game && game.startedAt) { game.elapsed += performance.now() - game.startedAt; game.startedAt = 0; } }
-function runClock() { if (game && !game.startedAt && !game.puzzle.done) game.startedAt = performance.now(); }
+function runClock() { if (game && !game.paused && !game.startedAt && !game.puzzle.done) game.startedAt = performance.now(); }
 
 function persist() {
   if (!game || game.puzzle.done) return;
@@ -357,6 +357,7 @@ async function startGame(im, n, save, push = true, opts = {}) {
   grid.rotate = save?.state ? !!save.state.rotate : !!opts.rotate;
 
   if (game) game.puzzle.destroy();
+  $('#paused').hidden = true;
   game = { im, pic, n, opts: { ...opts, rotate: grid.rotate }, rotate: grid.rotate, elapsed: save?.elapsed || 0, startedAt: 0, moves: save?.moves || 0, puzzle: null };
   game.puzzle = new Puzzle($('#board'), pic, grid, save?.state, {
     onGrab: () => { runClock(); sfx.pick(); buzz(4); },
@@ -401,6 +402,7 @@ function setProgress(p) {
 
 function exitGame() {
   if (game) { pauseClock(); persist(); game.puzzle.destroy(); game = null; }
+  $('#paused').hidden = true;
   clearInterval(tick);
   releaseWake();
   closeModal('#win'); closeModal('#preview');
@@ -442,6 +444,17 @@ window.addEventListener('popstate', () => {
   if (open) { closeModal(open); try { history.pushState({ game: true }, ''); } catch {} return; }
   exitGame();
 });
+
+/* pause */
+function setPaused(on) {
+  if (!game || game.puzzle.done) return;
+  game.paused = on;
+  if (on) { pauseClock(); persist(); $('#pausedTime').textContent = fmt(elapsed()); }
+  else runClock();
+  $('#paused').hidden = !on;
+}
+$('#pauseBtn').onclick = () => setPaused(!game?.paused);
+$('#resumePlay').onclick = () => setPaused(false);
 
 /* tools */
 function syncTools() {

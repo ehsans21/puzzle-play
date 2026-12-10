@@ -266,3 +266,20 @@ h1 { margin: 0; font-size: clamp(22px, 4vw, 30px); letter-spacing: .2px; }
 .rec-time { font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
 .rec-empty { color: var(--muted); text-align: center; margin: 16px 0; }
 @media (max-width: 420px) { .home-head .pill { padding: 9px 12px; font-size: 14px; } .brand p { display: none; } }
+
+/* pause overlay: hides the board so the clock can't be cheated */
+.paused {
+  position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: rgba(16, 17, 19, .94); backdrop-filter: blur(12px); animation: fade .2s ease;
+}
+.paused[hidden] { display: none; }
+.paused b { font-size: 30px; }
+.paused span { color: var(--muted); font-size: 18px; font-variant-numeric: tabular-nums; margin-bottom: 10px; }
+.paused .btn { flex: none; min-width: 180px; }
+@media (max-width: 420px) {
+  .bar { gap: 4px; padding-left: calc(6px + var(--safe-l)); padding-right: calc(6px + var(--safe-r)); }
+  .tools { gap: 0; }
+  .bar .icon-btn { width: 36px; height: 38px; }
+  .stats { gap: 4px; }
+  .stat { font-size: 15px; padding: 5px 8px; }
+}
