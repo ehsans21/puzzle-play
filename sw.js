@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever files or pictures change.
-const VERSION = 'puzzle-play-v12';
+const VERSION = 'puzzle-play-v14';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/puzzle.js', 'js/store.js', 'js/catalog.js',

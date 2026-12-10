@@ -28,11 +28,13 @@ function rng(seed) {
 const ease = t => 1 - Math.pow(1 - t, 3);
 
 export class Puzzle {
-  constructor(canvas, img, { cols, rows, seed }, saved, hooks = {}) {
+  constructor(canvas, img, { cols, rows, seed, rotate }, saved, hooks = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.img = img;
     this.cols = cols; this.rows = rows; this.seed = seed;
+    this.rotate = !!rotate;   // challenge mode: pieces start turned, tap to turn
+    this.spins = [];
     this.hooks = hooks;
     this.pw = PW;
     this.ph = PW * (img.height / rows) / (img.width / cols);
@@ -105,14 +107,14 @@ export class Puzzle {
     for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) {
       const id = r * this.cols + c;
       this.pieces.push({
-        id, r, c, cx: c * this.pw, cy: r * this.ph, x: 0, y: 0, gid: id,
+        id, r, c, cx: c * this.pw, cy: r * this.ph, x: 0, y: 0, gid: id, rot: 0,
         edge: r === 0 || c === 0 || r === this.rows - 1 || c === this.cols - 1,
         path: this._path(r, c), sprite: null,
       });
     }
     this.z = this.pieces.map(p => p.id);
     if (saved && saved.pos && saved.pos.length === this.N) {
-      saved.pos.forEach(([x, y, g], i) => { const p = this.pieces[i]; p.x = x; p.y = y; p.gid = g; });
+      saved.pos.forEach(([x, y, g, rot], i) => { const p = this.pieces[i]; p.x = x; p.y = y; p.gid = g; p.rot = rot || 0; });
       if (saved.z && saved.z.length === this.N) this.z = saved.z.slice();
       this._restored = true;
     }
@@ -229,6 +231,7 @@ export class Puzzle {
         if (d > bestD) { bestD = d; best = { x, y }; }
       }
       p.x = best.x; p.y = best.y; p.gid = p.id;
+      p.rot = this.rotate ? (R() * 4) | 0 : 0;
       placed.push(best);
     }
     this.z = this.pieces.map(p => p.id).sort(() => R() - 0.5);
@@ -289,7 +292,8 @@ export class Puzzle {
     const tol = Math.max(0.24 * this.S, 16 / (this.bs * this.zoom));
     let event = null;
     let changed = true, guard = 0;
-    while (changed && guard++ < 50) {
+    const turned = this.groups.get(gid).ids.some(id => this.pieces[id].rot);
+    while (!turned && changed && guard++ < 50) {
       changed = false;
       const g = this.groups.get(gid);
       outer: for (const id of g.ids) {
@@ -298,7 +302,7 @@ export class Puzzle {
           const r = p.r + dr, c = p.c + dc;
           if (r < 0 || c < 0 || r >= this.rows || c >= this.cols) continue;
           const n = this.pieces[r * this.cols + c];
-          if (n.gid === gid) continue;
+          if (n.gid === gid || n.rot) continue;
           const ex = p.x + (n.cx - p.cx), ey = p.y + (n.cy - p.cy);
           if (Math.abs(n.x - ex) < tol && Math.abs(n.y - ey) < tol) {
             const ng = this.groups.get(n.gid);
@@ -315,7 +319,7 @@ export class Puzzle {
     const g = this.groups.get(gid);
     if (!g.locked) {
       const p = this.pieces[g.ids[0]];
-      if (Math.abs(p.x - p.cx) < tol && Math.abs(p.y - p.cy) < tol) {
+      if (!turned && Math.abs(p.x - p.cx) < tol && Math.abs(p.y - p.cy) < tol) {
         this._moveGroup(g, p.cx - p.x, p.cy - p.y, 140);
         gid = this._lockGroup(gid);
         event = 'lock';
@@ -345,6 +349,7 @@ export class Puzzle {
       this._lockGroup(gid);
     }
     this.done = true;
+    this.shine = performance.now() + 450;
     setTimeout(() => this.hooks.onComplete && this.hooks.onComplete(), 450);
   }
 
@@ -386,7 +391,8 @@ export class Puzzle {
   serialize() {
     return {
       cols: this.cols, rows: this.rows, seed: this.seed,
-      pos: this.pieces.map(p => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, p.gid]),
+      rotate: this.rotate,
+      pos: this.pieces.map(p => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, p.gid, p.rot]),
       z: this.z.slice(),
     };
   }
@@ -406,7 +412,8 @@ export class Puzzle {
     for (let i = this.z.length - 1; i >= 0; i--) {
       const p = this.pieces[this.z[i]];
       if (p.gid === BOARD) continue;
-      const lx = b.x - p.x, ly = b.y - p.y;
+      let lx = b.x - p.x, ly = b.y - p.y;
+      if (p.rot) [lx, ly] = this._unturn(p, lx, ly);
       if (lx < -m || ly < -m || lx > pw + m || ly > ph + m) continue;
       if (this.hitCtx.isPointInPath(p.path, lx, ly)) return p;
     }
@@ -419,6 +426,22 @@ export class Puzzle {
       if (d < bd) { bd = d; best = p; }
     }
     return best;
+  }
+
+  // map a point near a turned piece back into the piece's own (unturned) frame
+  _unturn(p, lx, ly) {
+    const cx = this.pw / 2, cy = this.ph / 2, a = -p.rot * Math.PI / 2;
+    const dx = lx - cx, dy = ly - cy, co = Math.cos(a), si = Math.sin(a);
+    return [cx + dx * co - dy * si, cy + dx * si + dy * co];
+  }
+
+  turn(p) {
+    const from = p.rot;
+    p.rot = (p.rot + 1) % 4;
+    this.spins = this.spins.filter(s => s.id !== p.id);
+    this.spins.push({ id: p.id, from: from * 90, to: (from + 1) * 90, t0: performance.now() });
+    this.hooks.onTurn && this.hooks.onTurn();
+    this.dirty = true;
   }
 
   _clampPan() {
@@ -459,7 +482,7 @@ export class Puzzle {
           const b = this._toBoard(pt.x, pt.y);
           const p = this._pick(b);
           if (p) {
-            this.drag = { pid: e.pointerId, gid: p.gid, lx: b.x, ly: b.y };
+            this.drag = { pid: e.pointerId, gid: p.gid, lx: b.x, ly: b.y, sx: pt.x, sy: pt.y, t: performance.now(), p };
             this._raise(p.gid);
             this.hooks.onGrab && this.hooks.onGrab();
             this.dirty = true;
@@ -505,7 +528,12 @@ export class Puzzle {
       up: e => {
         if (!this.ptrs.has(e.pointerId)) return;
         this.ptrs.delete(e.pointerId);
-        if (this.drag && this.drag.pid === e.pointerId) this._endDrag();
+        if (this.drag && this.drag.pid === e.pointerId) {
+          const D = this.drag, pt = this._local(e), g = this.groups.get(D.gid);
+          const tap = Math.hypot(pt.x - D.sx, pt.y - D.sy) < 8 && performance.now() - D.t < 400;
+          if (tap && this.rotate && g && g.ids.length === 1) this.turn(D.p);
+          this._endDrag();
+        }
         if (this.panning && this.panning.pid === e.pointerId) {
           const pt = this._local(e);
           const tap = Math.hypot(pt.x - this.panning.x, pt.y - this.panning.y) < 6;
@@ -538,7 +566,7 @@ export class Puzzle {
   /* ---------- draw ---------- */
   _frame() {
     const now = performance.now();
-    if (!this.dirty && !this.tweens.length && !this.flashes.length) return;
+    if (!this.dirty && !this.tweens.length && !this.flashes.length && !this.spins.length && !this.shine) return;
     this.dirty = false;
     const ofs = new Map();
     this.tweens = this.tweens.filter(t => {
@@ -552,6 +580,12 @@ export class Puzzle {
       return k < 1;
     });
     if (this.tweens.length) this.dirty = true;
+    const ang = new Map();
+    this.spins = this.spins.filter(s => {
+      const k = Math.min(1, (now - s.t0) / 180);
+      ang.set(s.id, s.from + (s.to - s.from) * ease(k));
+      return k < 1;
+    });
 
     const ctx = this.ctx, d = this.dpr;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -577,7 +611,13 @@ export class Puzzle {
       const p = this.pieces[id];
       const o = ofs.get(id);
       const x = p.x + (o ? o.x : 0), y = p.y + (o ? o.y : 0);
-      if (dragIds && dragIds.has(id)) {
+      const a = ang.has(id) ? ang.get(id) : p.rot * 90;
+      if (a % 360) {
+        ctx.save();
+        ctx.translate(x + pw / 2, y + ph / 2); ctx.rotate(a * Math.PI / 180);
+        ctx.drawImage(p.sprite, -pw / 2 - m, -ph / 2 - m, pw + 2 * m, ph + 2 * m);
+        ctx.restore();
+      } else if (dragIds && dragIds.has(id)) {
         ctx.save();
         ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 16 * d; ctx.shadowOffsetY = 8 * d;
         ctx.drawImage(p.sprite, x - m, y - m - 3 * px, pw + 2 * m, ph + 2 * m);
@@ -603,7 +643,28 @@ export class Puzzle {
       ctx.restore();
       return true;
     });
-    if (this.flashes.length) this.dirty = true;
+    if (this.flashes.length || this.spins.length) this.dirty = true;
+
+    // finishing shine: a soft band of light sweeps across the solved picture
+    if (this.shine) {
+      const k = (now - this.shine) / 1100;
+      if (k >= 1) this.shine = 0;
+      else {
+        this.dirty = true;
+        if (k > 0) {
+          const { bw, bh } = this, w = (bw + bh) * 0.25, x = -w + (bw + bh + 2 * w) * ease(k);
+          ctx.save();
+          ctx.setTransform(k0, 0, 0, k0, X0, Y0);
+          ctx.beginPath(); ctx.rect(0, 0, bw, bh); ctx.clip();
+          const gr = ctx.createLinearGradient(x - w, 0, x - w / 2, w / 2);
+          gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,248,220,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = gr;
+          ctx.beginPath(); ctx.moveTo(x - w, 0); ctx.lineTo(x, 0); ctx.lineTo(x - bh, bh); ctx.lineTo(x - w - bh, bh); ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
   }
 
   destroy() {

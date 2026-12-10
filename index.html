@@ -30,6 +30,7 @@
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></g></symbol>
   </svg>
 
   <!-- HOME -->
@@ -42,13 +43,17 @@
           <p>Pick a picture and piece it together</p>
         </div>
       </div>
+      <div class="head-btns">
+      <button id="recordsBtn" class="pill" aria-label="My records"><svg><use href="#i-trophy"/></svg>Records</button>
       <button id="installBtn" class="pill" hidden><svg><use href="#i-download"/></svg>Install</button>
+      </div>
     </header>
     <div id="iosHint" class="ios-hint" hidden>
       <span>Install on this device: tap <b>Share</b> then <b>Add to Home Screen</b>.</span>
       <button class="icon-btn small" data-close-hint aria-label="Dismiss"><svg><use href="#i-close"/></svg></button>
     </div>
     <main class="home-main">
+      <button id="daily" class="daily" type="button"></button>
       <div id="gallery" class="gallery"></div>
       <footer class="home-foot"><a href="privacy.html">Privacy policy</a></footer>
     </main>
@@ -83,6 +88,7 @@
       <h2 id="setupName"></h2>
       <p class="label">How many pieces?</p>
       <div id="levels" class="levels"></div>
+      <label class="toggle" id="rotateRow"><input type="checkbox" id="rotateTgl"><span class="sw"></span><span><b>Turned pieces</b><small>Harder: tap a piece to rotate it</small></span></label>
       <div class="actions">
         <button id="resumeBtn" class="btn ghost" hidden>Continue</button>
         <button id="startBtn" class="btn primary">Start puzzle</button>
@@ -113,6 +119,17 @@
         <button id="againBtn" class="btn ghost">Play again</button>
         <button id="homeBtn" class="btn primary">More puzzles</button>
       </div>
+    </div>
+  </div>
+
+  <!-- RECORDS -->
+  <div id="records" class="modal" hidden>
+    <div class="sheet rec">
+      <button class="icon-btn close" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
+      <h2>My records</h2>
+      <div id="recStats" class="rec-stats"></div>
+      <p class="label">Best times · try to beat them</p>
+      <div id="recList" class="rec-list"></div>
     </div>
   </div>
 
