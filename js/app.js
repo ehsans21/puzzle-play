@@ -164,6 +164,7 @@ async function addPhoto(file) {
 
 /* ---------- home ---------- */
 function renderDaily() {
+  if (!$('#daily')) return;
   const box = $('#daily'), d = dailyPick(), st = streak(), save = ls.get(saveKey(d.id));
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   box.innerHTML = `
@@ -259,7 +260,7 @@ function openRecords() {
   }
   openModal('#records');
 }
-$('#recordsBtn').onclick = openRecords;
+$('#recordsBtn') && ($('#recordsBtn').onclick = openRecords);
 
 /* ---------- setup sheet ---------- */
 let chosen = null, chosenN = settings.level;
